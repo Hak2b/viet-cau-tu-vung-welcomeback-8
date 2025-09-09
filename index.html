@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Game: Sakura Blossom</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* New Sakura Blossom theme */
+            --primary-color: #FFC0CB; /* Pink */
+            --primary-dark: #FFB6C1; /* LightPink */
+            --accent-color: #DB7093; /* PaleVioletRed */
+            --background-gradient: linear-gradient(135deg, #FFF0F5 0%, #E6E6FA 100%); /* LavenderBlush to Lavender */
+            --container-bg: rgba(255, 255, 255, 0.95);
+            --text-color: #4B0082; /* Indigo */
+            --light-text: #8A2BE2; /* BlueViolet */
+            --success-color: #3CB371; /* MediumSeaGreen */
+            --error-color: #DC143C; /* Crimson */
+            --border-color: #DDA0DD; /* Plum */
+            --light-bg-highlight: #FFF5EE; /* SeaShell */
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Quicksand', sans-serif;
+            background: var(--background-gradient);
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            overflow-x: hidden;
+            color: var(--text-color);
+        }
+        #effect-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        #game-container {
+            text-align: center;
+            background: var(--container-bg);
+            padding: 25px 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+            width: 90%;
+            max-width: 680px;
+            position: relative;
+            border: 1px solid var(--border-color);
+            z-index: 1;
+        }
+        h1 {
+            font-size: clamp(28px, 6vw, 40px);
+            margin-bottom: 10px;
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+        p {
+            font-size: clamp(16px, 4.2vw, 18px);
+            line-height: 1.6;
+            margin-top: 0;
+        }
+        #vietnamese-translation {
+            font-size: clamp(18px, 5vw, 22px);
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 20px 0 10px 0;
+            padding: 10px 15px;
+            background-color: var(--light-bg-highlight);
+            border-radius: 12px;
+            min-height: 30px;
+        }
+        input[type="text"] {
+            padding: 14px 20px;
+            font-size: clamp(16px, 4.5vw, 18px);
+            width: 100%;
+            max-width: 500px;
+            margin: 20px 0;
+            box-sizing: border-box;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 600;
+            background-color: #fff;
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 8px rgba(219, 112, 147, 0.3);
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: clamp(15px, 4.2vw, 17px);
+            cursor: pointer;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+        }
+        .btn-play { background-color: #9370DB; /* MediumPurple */ }
+        .btn-play:hover:not(:disabled) { background-color: #8A2BE2; box-shadow: 0 4px 15px rgba(138, 43, 226, 0.2); transform: translateY(-2px); }
+
+        .btn-check { background-color: var(--accent-color); }
+        .btn-check:hover:not(:disabled) { background-color: #C71585; /* MediumVioletRed */ box-shadow: 0 4px 15px rgba(199, 21, 133, 0.2); transform: translateY(-2px); }
+        
+        .btn-hint { background-color: var(--primary-color); }
+        .btn-hint:hover:not(:disabled) { background-color: var(--primary-dark); box-shadow: 0 4px 15px rgba(255, 182, 193, 0.3); transform: translateY(-2px); }
+        
+        .btn-reset { background-color: #D3D3D3; /* LightGray */ color: #333; }
+        .btn-reset:hover:not(:disabled) { background-color: #BEBEBE; /* Gray */ box-shadow: 0 4px 15px rgba(190, 190, 190, 0.3); transform: translateY(-2px); }
+
+        button:disabled {
+            background-color: #E0E0E0;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        #hint {
+            color: var(--light-text);
+            font-style: italic;
+            margin-top: 15px;
+            font-size: clamp(14px, 3.8vw, 16px);
+            user-select: none;
+            line-height: 1.5;
+            min-height: 22px;
+        }
+        #completion, #result {
+            font-size: clamp(16px, 4.2vw, 19px);
+            font-weight: 600;
+            margin-top: 15px;
+            min-height: 27px;
+        }
+        .particle { position: absolute; }
+        .modal {
+            display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%;
+            overflow: auto; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background-color: #fefefe; margin: auto; padding: 20px; border: 1px solid #888;
+            width: 90%; max-width: 600px; border-radius: 16px; max-height: 80vh; overflow-y: auto;
+        }
+        .modal-content h2 { color: var(--accent-color); }
+        .modal-content ul { list-style: none; padding: 0; }
+        .modal-content li { background: var(--light-bg-highlight); border-radius: 8px; padding: 10px; margin-bottom: 10px; text-align: left; }
+        .modal-content li strong { color: var(--text-color); }
+        .close-button { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="effect-container"></div>
+    <div id="game-container">
+        <h1>Welcome to Spelling Blossoms!</h1>
+        <p>Please enter your name to start.</p>
+        <input type="text" id="playerNameInput" placeholder="Your Name">
+        <button class="btn-check" onclick="submitName()">Start Game</button>
+    </div>
+
+    <div id="reviewModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeReviewModal()">&times;</span>
+            <h2>Review Your Mistakes</h2>
+            <ul id="mistakeList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const sentences = [
+            { en: "He is young.", vi: "Anh ấy trẻ." },
+            { en: "She is tall.", vi: "Cô ấy cao." },
+            { en: "He has black hair.", vi: "Anh ấy có tóc đen." },
+            { en: "She is in her mid-twenties.", vi: "Cô ấy khoảng 25 tuổi." },
+            { en: "He is short.", vi: "Anh ấy thấp." },
+            { en: "She is slim.", vi: "Cô ấy mảnh mai." },
+            { en: "He has curly hair.", vi: "Anh ấy có tóc xoăn." },
+            { en: "She is old.", vi: "Bà ấy già." },
+            { en: "He has blue eyes.", vi: "Anh ấy có mắt xanh." },
+            { en: "The baby is chubby.", vi: "Em bé mũm mĩm." },
+            { en: "She has brown hair.", vi: "Cô ấy có tóc nâu." },
+            { en: "He has straight hair.", vi: "Anh ấy có tóc thẳng." },
+            { en: "She has long hair.", vi: "Cô ấy có tóc dài." },
+            { en: "He is of medium height.", vi: "Anh ấy có chiều cao trung bình." },
+            { en: "She has blond hair.", vi: "Cô ấy có tóc vàng hoe." },
+            { en: "She is talkative.", vi: "Cô ấy nói nhiều." },
+            { en: "She talks a lot.", vi: "Cô ấy nói rất nhiều." },
+            { en: "He is cheerful.", vi: "Anh ấy vui vẻ." },
+            { en: "He smiles a lot.", vi: "Anh ấy cười rất nhiều." },
+            { en: "She is impatient.", vi: "Cô ấy thiếu kiên nhẫn." },
+            { en: "She hates waiting.", vi: "Cô ấy ghét chờ đợi." },
+            { en: "He is bossy.", vi: "Anh ấy hống hách." },
+            { en: "He likes telling people what to do.", vi: "Anh ấy thích sai bảo người khác." },
+            { en: "She is generous.", vi: "Cô ấy hào phóng." },
+            { en: "She likes giving people things.", vi: "Cô ấy thích cho người khác đồ đạc." },
+            { en: "He is popular.", vi: "Anh ấy nổi tiếng." },
+            { en: "Lots of people like him.", vi: "Rất nhiều người thích anh ấy." },
+            { en: "She is selfish.", vi: "Cô ấy ích kỷ." },
+            { en: "She only cares about herself.", vi: "Cô ấy chỉ quan tâm đến bản thân." },
+            { en: "He is honest.", vi: "Anh ấy trung thực." },
+            { en: "He always tells the truth.", vi: "Anh ấy luôn nói sự thật." },
+            { en: "She is energetic.", vi: "Cô ấy năng động." },
+            { en: "She does a lot of things.", vi: "Cô ấy làm rất nhiều việc." },
+            { en: "He is vibrant.", vi: "Anh ấy đầy sức sống." },
+            { en: "The orange is sweet.", vi: "Quả cam này ngọt." },
+            { en: "He eats steak.", vi: "Anh ấy ăn bít tết." },
+            { en: "She likes pasta.", vi: "Cô ấy thích mì Ý." },
+            { en: "He cooks cabbage.", vi: "Anh ấy nấu bắp cải." },
+            { en: "She eats rice.", vi: "Cô ấy ăn cơm." },
+            { en: "He likes chicken.", vi: "Anh ấy thích thịt gà." },
+            { en: "She eats an egg.", vi: "Cô ấy ăn một quả trứng." },
+            { en: "He drinks milk.", vi: "Anh ấy uống sữa." },
+            { en: "She eats fish.", vi: "Cô ấy ăn cá." },
+            { en: "He has cereal for breakfast.", vi: "Anh ấy ăn ngũ cốc cho bữa sáng." },
+            { en: "She eats grapes.", vi: "Cô ấy ăn nho." },
+            { en: "He likes bread.", vi: "Anh ấy thích bánh mì." },
+            { en: "She eats biscuits.", vi: "Cô ấy ăn bánh quy." },
+            { en: "He puts butter on bread.", vi: "Anh ấy phết bơ lên bánh mì." },
+            { en: "She eats fruit and vegetables.", vi: "Cô ấy ăn trái cây và rau." },
+            { en: "Carbohydrates give us energy.", vi: "Carbohydrate cung cấp năng lượng cho chúng ta." },
+            { en: "Proteins help us grow.", vi: "Protein giúp chúng ta phát triển." },
+            { en: "Fats keep us warm.", vi: "Chất béo giữ ấm cho chúng ta." },
+            { en: "The kids paint their faces.", vi: "Bọn trẻ vẽ lên mặt." },
+            { en: "People wear traditional clothes.", vi: "Mọi người mặc trang phục truyền thống." },
+            { en: "Children play games.", vi: "Trẻ em chơi trò chơi." },
+            { en: "Families eat a traditional meal.", vi: "Các gia đình ăn một bữa ăn truyền thống." },
+            { en: "We watch a fireworks display.", vi: "Chúng tôi xem trình diễn pháo hoa." },
+            { en: "They listen to a band.", vi: "Họ nghe một ban nhạc." }
+        ];
+        let playerName = '';
+        let incorrectAnswers = [];
+        let currentSentenceIndex = 0;
+        let completedCount = 0;
+        let isPlaying = false;
+        let autoPlayInterval;
+        let wrongAttempts = 0;
+        const TOTAL_SENTENCES = sentences.length;
+
+        function showSakuraFall() {
+            const launchWave = (delay) => {
+                setTimeout(() => {
+                    const container = document.getElementById('effect-container');
+                    const petalCount = 30;
+                    for (let i = 0; i < petalCount; i++) createSakuraPetal(container);
+                }, delay);
+            };
+            launchWave(0);
+            launchWave(500);
+            launchWave(1000);
+        }
+
+        function createSakuraPetal(container) {
+            const petal = document.createElement('div');
+            petal.className = 'particle';
+            petal.textContent = '🌸';
+            container.appendChild(petal);
+
+            const size = Math.random() * 15 + 15;
+            const xPos = Math.random() * 100;
+            petal.style.fontSize = `${size}px`;
+            petal.style.left = `${xPos}vw`;
+            petal.style.top = '-30px';
+            petal.style.opacity = Math.random() * 0.5 + 0.5;
+
+            const fallDuration = Math.random() * 3000 + 4000;
+            const horizontalDrift = (Math.random() - 0.5) * 300;
+            const rotation = Math.random() * 720 - 360;
+
+            const animation = petal.animate([
+                { transform: `translate(0, 0) rotate(0deg)`, opacity: 1 },
+                { transform: `translate(${horizontalDrift}px, ${window.innerHeight + 30}px) rotate(${rotation}deg)`, opacity: 0 }
+            ], { duration: fallDuration, easing: 'ease-in-out' });
+            
+            animation.onfinish = () => petal.remove();
+        }
+
+        function playSentence() {
+            if (!isPlaying && sentences[currentSentenceIndex]) {
+                isPlaying = true;
+                const utterance = new SpeechSynthesisUtterance(sentences[currentSentenceIndex].en);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                utterance.onend = () => { isPlaying = false; };
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function startAutoPlay() {
+            if (autoPlayInterval) clearInterval(autoPlayInterval);
+            autoPlayInterval = setInterval(() => { if (!isPlaying) playSentence(); }, 5000);
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayInterval) clearInterval(autoPlayInterval);
+        }
+
+        function checkAnswer() {
+            const checkBtn = document.getElementById('checkBtn');
+            if (checkBtn.disabled) return;
+            const userInput = document.getElementById('userInput').value.trim();
+            const result = document.getElementById('result');
+            const currentSentence = sentences[currentSentenceIndex];
+            const normalizeApostrophes = (str) => str.replace(/[’‘`]/g, "'");
+
+            if (normalizeApostrophes(userInput) === normalizeApostrophes(currentSentence.en)) {
+                stopAutoPlay();
+                checkBtn.disabled = true;
+                document.getElementById('hintBtn').disabled = true;
+                document.getElementById('playSoundBtn').disabled = true;
+                result.textContent = "Correct!";
+                result.className = 'correct';
+                showSakuraFall();
+                if (wrongAttempts < 2) {
+                    completedCount++;
+                    document.getElementById('completion').textContent = `Score: ${completedCount}/${TOTAL_SENTENCES}`;
+                }
+                wrongAttempts = 0;
+                setTimeout(() => {
+                    currentSentenceIndex++;
+                    if (currentSentenceIndex >= TOTAL_SENTENCES) {
+                        let reviewButtonHTML = '';
+                        if (incorrectAnswers.length > 0) {
+                            reviewButtonHTML = `<button class="btn-hint" onclick="showReviewModal()">Xem lại lỗi sai</button>`;
+                        }
+                        document.getElementById('game-container').innerHTML = `<h1>Congratulations, ${playerName}!</h1><p>You scored ${completedCount} out of ${TOTAL_SENTENCES}!</p><div class="button-group"><button class="btn-check" onclick="resetGame()">Play Again</button>${reviewButtonHTML}</div>`;
+                    } else {
+                        updateGameScreen();
+                        playSentence();
+                        startAutoPlay();
+                    }
+                }, 2000);
+            } else {
+                wrongAttempts++;
+                result.textContent = `Incorrect, try again! (${3 - wrongAttempts} left)`;
+                result.className = 'incorrect';
+                if (wrongAttempts >= 3) {
+                    stopAutoPlay();
+                    checkBtn.disabled = true;
+                    document.getElementById('hintBtn').disabled = true;
+                    document.getElementById('playSoundBtn').disabled = true;
+                    if (!incorrectAnswers.some(item => item.en === currentSentence.en)) {
+                        incorrectAnswers.push(currentSentence);
+                    }
+                    wrongAttempts = 0;
+                    result.textContent = "Moving to the next sentence...";
+                    setTimeout(() => {
+                        currentSentenceIndex++;
+                        if (currentSentenceIndex >= TOTAL_SENTENCES) {
+                             let reviewButtonHTML = '';
+                            if (incorrectAnswers.length > 0) {
+                                reviewButtonHTML = `<button class="btn-hint" onclick="showReviewModal()">Xem lại lỗi sai</button>`;
+                            }
+                            document.getElementById('game-container').innerHTML = `<h1>Game Over, ${playerName}!</h1><p>You scored ${completedCount} out of ${TOTAL_SENTENCES}.</p><div class="button-group"><button class="btn-check" onclick="resetGame()">Play Again</button>${reviewButtonHTML}</div>`;
+                        } else {
+                            updateGameScreen();
+                            playSentence();
+                            startAutoPlay();
+                        }
+                    }, 2000);
+                }
+            }
+        }
+
+        function updateGameScreen() {
+            if (document.getElementById('userInput')) {
+                const currentData = sentences[currentSentenceIndex];
+                document.getElementById('userInput').value = '';
+                document.getElementById('vietnamese-translation').textContent = currentData.vi;
+                document.getElementById('hint').textContent = '';
+                document.getElementById('result').textContent = '';
+                document.getElementById('completion').textContent = `Score: ${completedCount}/${TOTAL_SENTENCES}`;
+                const checkBtn = document.getElementById('checkBtn');
+                if (checkBtn) checkBtn.disabled = false;
+                const hintBtn = document.getElementById('hintBtn');
+                if (hintBtn) hintBtn.disabled = false;
+                const playSoundBtn = document.getElementById('playSoundBtn');
+                if (playSoundBtn) playSoundBtn.disabled = false;
+            }
+        }
+
+        function showHint() {
+            document.getElementById('hint').innerHTML = `Hint: ${sentences[currentSentenceIndex].en}`;
+        }
+        
+        function clearHint() {
+            const hintEl = document.getElementById('hint');
+            if(hintEl) {
+                hintEl.innerHTML = '';
+            }
+        }
+
+        function submitName() {
+            const nameInput = document.getElementById('playerNameInput');
+            playerName = nameInput.value.trim();
+            if (playerName) {
+                startGame();
+            } else {
+                alert("Please enter your name!");
+            }
+        }
+
+        function startGame() {
+            wrongAttempts = 0;
+            currentSentenceIndex = 0;
+            completedCount = 0;
+            incorrectAnswers = [];
+            const currentData = sentences[currentSentenceIndex];
+            document.getElementById('game-container').innerHTML = `
+                <h1>Spelling Blossoms</h1>
+                <p>Listen and type what you hear.<span class="instruction-vi">Hãy lắng nghe và gõ lại câu bạn nghe được.</span></p>
+                <p id="vietnamese-translation">${currentData.vi}</p>
+                <input type="text" id="userInput" placeholder="Type the sentence here...">
+                <div class="button-group">
+                    <button id="playSoundBtn" class="btn-play" onclick="playSentence()">&#9658; Play Sound</button>
+                    <button id="checkBtn" class="btn-check" onclick="checkAnswer()">Check</button>
+                    <button id="hintBtn" class="btn-hint" onclick="showHint()">Hint</button>
+                    <button id="resetBtn" class="btn-reset" onclick="resetGame()">Reset Game</button>
+                </div>
+                <p id="completion">Score: ${completedCount}/${TOTAL_SENTENCES}</p>
+                <p id="hint"></p>
+                <p id="result"></p>
+            `;
+            const userInputEl = document.getElementById('userInput');
+            userInputEl.addEventListener('keypress', handleKeyPress);
+            userInputEl.addEventListener('focus', clearHint);
+            playSentence();
+            startAutoPlay();
+        }
+
+        function resetGame() {
+            stopAutoPlay();
+            speechSynthesis.cancel();
+            document.getElementById('game-container').innerHTML = `
+                <h1>Welcome to Spelling Blossoms!</h1>
+                <p>Please enter your name to start.</p>
+                <input type="text" id="playerNameInput" placeholder="Your Name" value="${playerName}">
+                <button class="btn-check" onclick="submitName()">Start Game</button>
+            `;
+        }
+        
+        function showReviewModal() {
+            const modal = document.getElementById('reviewModal');
+            const list = document.getElementById('mistakeList');
+            list.innerHTML = '';
+            incorrectAnswers.forEach(item => {
+                const listItem = document.createElement('li');
+                listItem.innerHTML = `<strong>Correct:</strong> ${item.en}<br><em>${item.vi}</em>`;
+                list.appendChild(listItem);
+            });
+            modal.style.display = 'flex';
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); 
+                checkAnswer();
+            }
+        }
+    </script>
+</body>
+</html>
